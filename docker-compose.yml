@@ -1,0 +1,13 @@
+services:
+  world:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      # §6.1 交接清单第 1 项：这个卷就是世界本身，镜像换了它也不能丢
+      - world-data:/data
+    restart: unless-stopped
+    stop_grace_period: 15s   # 留出时间走优雅关停的落盘（§3.3）
+
+volumes:
+  world-data:

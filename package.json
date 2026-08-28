@@ -1,0 +1,28 @@
+{
+  "name": "magic-crystal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "共享世界建造游戏 — 里程碑 M0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.js",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/shared/*.test.ts",
+    "accept": "npm run build && node scripts/acceptance.mjs",
+    "smoke": "node scripts/smoke-browser.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
+    "esbuild": "^0.24.2",
+    "pixi.js": "^8.6.6",
+    "puppeteer-core": "^23.11.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

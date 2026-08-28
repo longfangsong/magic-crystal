@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>魔晶共享世界 · M0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l10 13-10 13L6 16z' fill='%237dd3fc'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #070b16;
+    --panel: rgba(14, 21, 40, 0.86);
+    --line: rgba(125, 211, 252, 0.18);
+    --text: #e2e8f0;
+    --muted: #7c8aa5;
+    --accent: #7dd3fc;
+    --bad: #f87171;
+    --good: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); overflow: hidden;
+    font: 13px/1.5 ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; }
+
+  .panel {
+    position: fixed; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(8px);
+  }
+  #hud { top: 12px; left: 12px; min-width: 230px; }
+  #hud .res { display: flex; align-items: baseline; gap: 8px; }
+  #hud .amount { font-size: 26px; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+  #hud .rate { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #hud hr { border: 0; border-top: 1px solid var(--line); margin: 9px 0; }
+  #hud .row { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+  #hud .row b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  #players { top: 12px; right: 12px; min-width: 150px; }
+  #players h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+  #players li { list-style: none; display: flex; align-items: center; gap: 7px; padding: 2px 0; color: var(--muted); }
+  #players ul { margin: 0; padding: 0; }
+  #players .dot { width: 7px; height: 7px; border-radius: 50%; background: #334155; }
+  #players li.on { color: var(--text); }
+  #players li.on .dot { background: var(--good); box-shadow: 0 0 7px var(--good); }
+  #players li.me b { color: var(--accent); font-weight: 600; }
+
+  #help { bottom: 12px; left: 12px; color: var(--muted); }
+  #help kbd {
+    background: rgba(125,211,252,.1); border: 1px solid var(--line);
+    border-radius: 4px; padding: 1px 5px; color: var(--text); font: inherit; font-size: 12px;
+  }
+
+  #status { bottom: 12px; right: 12px; display: flex; align-items: center; gap: 7px; }
+  #status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  #status.ok .dot { background: var(--good); box-shadow: 0 0 7px var(--good); }
+  #status.down .dot { background: var(--bad); box-shadow: 0 0 7px var(--bad); }
+
+  #toasts { position: fixed; bottom: 54px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 6px; align-items: center; pointer-events: none; }
+  .toast {
+    background: rgba(45, 15, 20, .92); border: 1px solid rgba(248,113,113,.4); color: #fecaca;
+    padding: 6px 12px; border-radius: 999px; animation: pop .2s ease-out;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+
+  #gate {
+    position: fixed; inset: 0; display: none; place-items: center;
+    background: rgba(7, 11, 22, .93); z-index: 10;
+  }
+  #gate.show { display: grid; }
+  #gate .box { width: min(420px, 90vw); text-align: left; }
+  #gate h2 { margin: 0 0 4px; font-size: 17px; }
+  #gate p { margin: 0 0 14px; color: var(--muted); }
+  #gate input {
+    width: 100%; padding: 9px 11px; border-radius: 7px; background: #0b1120;
+    border: 1px solid var(--line); color: var(--text); font: inherit; margin-bottom: 10px;
+  }
+  #gate button {
+    width: 100%; padding: 9px; border-radius: 7px; border: 0; cursor: pointer;
+    background: var(--accent); color: #06202e; font: inherit; font-weight: 650;
+  }
+  #gate .err { color: var(--bad); min-height: 18px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div id="hud" class="panel">
+    <div class="res">
+      <span class="amount" id="amount">—</span>
+      <span id="resname">魔晶</span>
+      <span class="rate" id="rate"></span>
+    </div>
+    <hr />
+    <div class="row"><span>采晶塔</span><b id="count">0</b></div>
+    <div class="row"><span>造价</span><b id="cost">—</b></div>
+    <div class="row"><span>上次结算</span><b id="tickat">—</b></div>
+  </div>
+
+  <div id="players" class="panel">
+    <h4>成员</h4>
+    <ul id="playerlist"></ul>
+  </div>
+
+  <div id="help" class="panel">
+    <kbd>左键</kbd> 建造 &nbsp; <kbd>Shift</kbd>+<kbd>左键</kbd> 拆除 &nbsp; <kbd>拖拽</kbd> 平移 &nbsp; <kbd>滚轮</kbd> 缩放
+  </div>
+
+  <div id="status" class="panel"><span class="dot"></span><span id="statustext">连接中…</span></div>
+  <div id="toasts"></div>
+
+  <div id="gate">
+    <div class="box panel">
+      <h2>魔晶共享世界</h2>
+      <p>输入群里发的 token。（§3.4：不做注册，token 丢了群里重发一个）</p>
+      <input id="tokeninput" placeholder="token" autocomplete="off" spellcheck="false" />
+      <button id="tokenbtn">进入世界</button>
+      <p class="err" id="gateerr"></p>
+    </div>
+  </div>
+
+  <script type="module" src="/bundle.js"></script>
+</body>
+</html>
